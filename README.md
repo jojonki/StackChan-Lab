@@ -1,6 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# StackChan
+# StackChan-Lab
 
 製品版スタックチャン（M5Stack K151-R）を、**本体を改造せず 3D プリントだけ**で遊び道具にするプロジェクト集です。
 
