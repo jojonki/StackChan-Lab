@@ -1,0 +1,128 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3つの案の動き</title>
+<style>
+:root{--background:#fff;--foreground:#1d2127;--muted:#e9edf1;--muted-foreground:#59616b;--popover:#fff;--popover-foreground:#1d2127;--border:#c3cad2;--primary:#d9641c;--ring:#d9641c;--radius:12px;--font-sans:system-ui,"Hiragino Sans",sans-serif}
+@media(prefers-color-scheme:dark){:root{--background:#15181c;--foreground:#eceff2;--muted:#2a3037;--muted-foreground:#a5aeb8;--popover:#1d2127;--popover-foreground:#eceff2;--border:#4a525c;--primary:#f0883e;--ring:#f0883e}}
+html{background:var(--background)}body{max-width:960px;margin:0 auto!important;padding:16px}
+svg.ln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}svg.ln line{stroke:var(--foreground);stroke-width:1.5}
+body.x{padding:0;max-width:none;overflow:hidden}body.x section{display:none;margin:0}body.x section.show{display:block}body.x h2,body.x .p{display:none}body.x .v{height:470px;border-radius:0}body.x .l,body.x .pad{font-size:17px}
+body.x .s{margin:0;height:70px;align-items:center;justify-content:center;background:var(--foreground)}body.x .s button{display:none}body.x .s button.on{display:block;flex:none;border:0;box-shadow:none;color:var(--background);font-size:25px;font-weight:650}
+body{margin:0;font-family:var(--font-sans);color:var(--foreground);font-size:14px;line-height:1.6}
+section{margin:0 0 36px}section:last-child{margin-bottom:0}
+h2{font-size:17px;margin:0 0 8px;font-weight:650}
+.v{position:relative;height:380px;border-radius:var(--radius);overflow:hidden;background:var(--muted);touch-action:pan-y;cursor:grab}
+.v:active{cursor:grabbing}.v canvas{display:block;position:absolute;inset:0}
+.l{position:absolute;left:0;top:0;font-size:12px;line-height:1.35;padding:2px 7px;border-radius:6px;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);white-space:nowrap;pointer-events:none}
+.pad{position:absolute;left:12px;bottom:12px;pointer-events:none;font-size:12px;text-align:center;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:10px;padding:6px 10px}
+.ring{width:54px;height:54px;border-radius:50%;border:2px solid var(--border);margin:0 auto 3px;position:relative}
+.dot{position:absolute;left:17px;top:17px;width:20px;height:20px;border-radius:50%;background:var(--primary)}
+.p{position:absolute;right:10px;top:10px;font:inherit;font-size:12px;padding:4px 12px;border-radius:8px;border:1px solid var(--border);background:var(--popover);color:var(--popover-foreground);cursor:pointer}
+.s{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.s button{flex:1 1 130px;text-align:left;font:inherit;font-size:13px;line-height:1.45;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted-foreground);cursor:pointer}
+.s button.on{border-color:var(--primary);color:var(--foreground);box-shadow:inset 0 0 0 1px var(--primary)}
+button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+</style></head><body>
+<section id="a"><h2>1. 釣り・クレーンゲーム</h2></section>
+<section id="b"><h2>4. うなずきハンドルのラジコンカー</h2></section>
+<section id="c"><h2>6. 無限ビー玉工場</h2></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,R=Math.PI/180,START=window.START||[0,0,0];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={white:0xf1f0ec,dark:0x23262d,org:0xf0883e,teal:0x2fa39a,yel:0xf2c14e,blue:0x6db7e8,red:0xe0564f,wood:0xc99f6e,gray:0x9aa0a8,green:0x7fb069};
+const M=(c,o)=>new T.MeshStandardMaterial({color:c,roughness:.65,...(o?{transparent:true,opacity:o,depthWrite:false}:{})});
+function mesh(g,m,p,par){const x=new T.Mesh(g,typeof m==='number'?M(m):m);if(p)x.position.set(...p);x.castShadow=!x.material.transparent;x.receiveShadow=true;par.add(x);return x}
+const box=(w,h,d,m,p,par)=>mesh(new T.BoxGeometry(w,h,d),m,p,par);
+const cyl=(a,b,h,m,p,par,n=32)=>mesh(new T.CylinderGeometry(a,b,h,n),m,p,par);
+const grp=(par,p)=>{const g=new T.Group();if(p)g.position.set(...p);par.add(g);return g};
+function bar(par,m,r){const x=cyl(r,r,1,m,null,par,10);x.set=(a,b)=>{const d=b.clone().sub(a);x.position.copy(a).addScaledVector(d,.5);x.scale.y=d.length();x.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())};return x}
+const V=(x,y,z)=>new T.Vector3(x,y,z);
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function key(ks,t){for(let i=1;i<ks.length;i++)if(t<ks[i][0]){const a=ks[i-1],b=ks[i];return a[1]+(b[1]-a[1])*ease((t-a[0])/(b[0]-a[0]))}return ks[ks.length-1][1]}
+function face(){const c=document.createElement('canvas');c.width=256;c.height=192;const x=c.getContext('2d');x.fillStyle='#111';x.fillRect(0,0,256,192);x.fillStyle='#fff';for(const p of[72,184]){x.beginPath();x.arc(p,82,12,0,7);x.fill()}x.fillRect(98,122,60,7);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+// StackChan. front=+z. base spins separately from head.
+function chan(par,p){const g=grp(par,p),base=grp(g);box(5,1.5,5,C.white,[0,.75,0],base);box(1,.5,.1,C.org,[0,.75,2.52],base);
+ const yaw=grp(g);cyl(1.3,1.3,.6,C.gray,[0,1.7,0],yaw);const pit=grp(yaw,[0,4.4,0]);
+ box(5.6,5.2,4.6,C.white,[0,0,0],pit);const f=box(5.4,4.4,.25,C.dark,[0,.1,2.4],pit);
+ const s=new T.Mesh(new T.PlaneGeometry(4.8,3.6),new T.MeshBasicMaterial({map:face()}));s.position.set(0,.1,2.54);pit.add(s);
+ return{g,base,yaw,pit,look:(y,p)=>{yaw.rotation.y=y;pit.rotation.x=-p}}}
+// 45deg bevel, apex at origin, opening to +y, pitch radius 2
+function bevel(par,m,ph){const g=grp(par);cyl(1.85,1.05,.8,m,[0,1.5,0],g);cyl(1.95,1.95,.3,m,[0,2.05,0],g);for(let i=0;i<20;i++){const a=grp(g);a.rotation.y=(i+ph)*18*R;const t=box(1.15,.26,.27,m,[1.5,1.42,0],a);t.rotation.z=45*R}return g}
+function stage(id,o){const sec=document.getElementById(id),v=document.createElement('div');v.className='v';sec.append(v);
+ const rn=new T.WebGLRenderer({antialias:true,alpha:true});rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.outputEncoding=T.sRGBEncoding;rn.shadowMap.enabled=true;rn.shadowMap.type=T.PCFSoftShadowMap;v.append(rn.domElement);
+ const sc=new T.Scene();sc.add(new T.HemisphereLight(0xffffff,0x6d737c,.5));const sun=new T.DirectionalLight(0xffffff,.62);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,far:90});sun.shadow.bias=-.001;sun.shadow.normalBias=.05;sc.add(sun,sun.target);
+ const cam=new T.PerspectiveCamera(30,1,1,300);let az=o.az*R,el=o.el*R,dr=null;
+ v.onpointerdown=e=>{if(e.target.tagName==='BUTTON')return;dr=[e.clientX,e.clientY];v.setPointerCapture(e.pointerId)};v.onpointermove=e=>{if(!dr)return;az-=(e.clientX-dr[0])*.008;el=Math.max(.05,Math.min(1.4,el+(e.clientY-dr[1])*.006));dr=[e.clientX,e.clientY];draw()};v.onpointerup=v.onpointercancel=()=>dr=null;
+ const tgt=V(...o.tgt),api=o.build(sc);
+ const ln=document.createElementNS('http://www.w3.org/2000/svg','svg');ln.setAttribute('class','ln');v.append(ln);const labs=o.labels(api).map(([t,f,dx,dy])=>{const d=document.createElement('div');d.className='l';d.textContent=t;v.append(d);const g=document.createElementNS(ln.namespaceURI,'line');ln.append(g);return{d,g,f,dx:dx||0,dy:dy||0}});
+ let dot;if(o.pad){const p=document.createElement('div');p.className='pad';p.innerHTML='<div class="ring"><div class="dot"></div></div>スティック';v.append(p);dot=p.querySelector('.dot')}
+ const pb=document.createElement('button');pb.className='p';v.append(pb);let play=!still;const pt=()=>pb.textContent=play?'一時停止':'再生';pt();pb.onclick=()=>{play=!play;pt()};
+ const sd=document.createElement('div');sd.className='s';sec.append(sd);let t=o.start||0;
+ const bs=o.steps.map(([a,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{t=a+.01;step(0)};sd.append(b);return b});
+ function draw(){const w=v.clientWidth,h=v.clientHeight;if(rn._w!==w){rn._w=w;rn.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const q=tgt.clone();if(api.follow)q.add(api.follow());const d=o.dist*Math.max(1,1.45/cam.aspect);cam.position.set(q.x+d*Math.sin(az)*Math.cos(el),q.y+d*Math.sin(el),q.z+d*Math.cos(az)*Math.cos(el));cam.lookAt(q);cam.updateMatrixWorld();sun.position.copy(q).add(V(14,30,18));sun.target.position.copy(q);sc.updateMatrixWorld();rn.render(sc,cam);
+  for(const l of labs){const p=l.f().project(cam),W=l.d.offsetWidth;const x=Math.max(4,Math.min(w-W-4,(p.x+1)/2*w-W/2+l.dx)),y=Math.max(4,Math.min(h-26,(1-p.y)/2*h-12+l.dy));l.d.style.transform=`translate(${x}px,${y}px)`;const e={x1:(p.x+1)/2*w,y1:(1-p.y)/2*h,x2:x+W/2,y2:y+l.d.offsetHeight/2};for(const k in e)l.g.setAttribute(k,e[k])}}
+ function step(dt){t=(t+dt)%o.dur;const s=api.update(t,dt);if(dot)dot.style.transform=`translate(${s[0]*19}px,${-s[1]*19}px)`;let k=0;o.steps.forEach((x,i)=>{if(t>=x[0])k=i});bs.forEach((b,i)=>b.classList.toggle('on',i===k));draw()}
+ if(window.EXPORT){(window.S=window.S||{})[id]={step,dur:o.dur};step(0);return}let last=performance.now();step(0);(function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;if(play&&dt>0)step(dt);else if(rn._w!==v.clientWidth)draw();requestAnimationFrame(loop)})(last)}
+const at=(o,x=0,y=0,z=0)=>()=>o.localToWorld(V(x,y,z));
+
+/* 1 fishing */
+const YF=-40,YB=50,OFF=7,LOW=5,HI=45;
+stage('a',{az:18,el:25,dist:58,tgt:[0,4.2,3],dur:14,start:START[0],pad:1,
+ steps:[[0,'① 左右に倒して獲物をねらう'],[2.4,'② 下げて、横へずらし輪にかける'],[5,'③ 上げて釣り上げる'],[6.8,'④ 回して箱の上へ運ぶ'],[9,'⑤ 下げて、横へずらして外す']],
+ build(sc){const fl=cyl(17,17,.4,C.blue,[0,-4.2,3],sc,64);cyl(3.8,4.4,4,C.wood,[0,-2,0],sc);
+  const c=chan(sc,[0,0,0]);box(5.4,.7,.4,C.wood,[0,.35,-2.75],sc);box(.4,.7,5.4,C.wood,[2.75,.35,0],sc);box(.4,.7,5.4,C.wood,[-2.75,.35,0],sc);
+  const b=c.pit;box(.3,1,4.8,C.org,[2.95,1.6,0],b);box(.3,1,4.8,C.org,[-2.95,1.6,0],b);box(6.2,1,.3,C.org,[0,1.6,-2.45],b);box(.5,2.4,.3,C.org,[0,2.2,-2.6],b);
+  const rod=bar(b,C.org,.2);rod.set(V(0,3.1,-2.6),V(0,3.1,12));const tip=grp(b,[0,3.1,12]);
+  const hk=grp(sc);cyl(.13,.13,8,C.dark,[0,-4,0],hk,10);const j=mesh(new T.TorusGeometry(.55,.14,8,20,Math.PI),C.dark,[.55,-8,0],hk);j.rotation.z=Math.PI;cyl(.14,.14,.5,C.dark,[1.1,-7.8,0],hk,10);
+  function fish(col,big){const g=grp(sc);const m=mesh(new T.SphereGeometry(1.25,24,16),col,[0,-2.1,0],g);m.scale.set(.6,.85,1.25);const tl=mesh(new T.ConeGeometry(.9,1.3,4),col,[0,-2.1,-1.9],g);tl.rotation.x=90*R;tl.scale.x=.4;for(const s of[-.68,.68])mesh(new T.SphereGeometry(.16,10,8),C.dark,[s,-1.8,.75],g);const r=mesh(new T.TorusGeometry(.8,.14,8,24),col,[0,-.35,0],g);r.rotation.y=90*R;return g}
+  const rad=y=>12*Math.cos(LOW*R)-3.1*Math.sin(LOW*R),r0=rad(),yh=4.4+3.1*Math.cos(LOW*R)+12*Math.sin(LOW*R)-8.55;
+  const put=(g,a,y)=>{g.position.set(r0*Math.sin(a*R),y,r0*Math.cos(a*R));g.rotation.y=a*R};
+  const fy=yh+.05,f=fish(C.red);put(fish(C.yel),-14,fy);put(fish(C.green),14,fy);
+  const bx=grp(sc);put(bx,YB,-4);box(5,.3,5,C.wood,[0,.15,0],bx);for(const s of[-2.4,2.4]){box(.25,1.6,5,C.wood,[s,.8,0],bx);box(5,1.6,.25,C.wood,[0,.8,s],bx)}
+  const ky=[[0,0],[.4,0],[2.2,YF-OFF],[3.8,YF-OFF],[4.7,YF],[6.8,YF],[8.8,YB],[10.6,YB],[11.4,YB-OFF],[12.6,YB-OFF],[13.8,0]],kp=[[0,HI],[2.5,HI],[3.7,LOW],[5,LOW],[6.6,HI],[9.1,HI],[10.4,LOW],[11.5,LOW],[12.7,HI]];
+  return{c,hk,f,bx,tip,update(t){const y=key(ky,t),p=key(kp,t);c.look(y*R,p*R);sc.updateMatrixWorld();hk.position.copy(tip.getWorldPosition(V()));hk.rotation.y=y*R;
+   if(t<5)put(f,YF,fy);else if(t>=10.4)put(f,YB,fy);else{f.position.copy(hk.position);f.position.y+=fy-(yh+8.55);f.position.y=Math.max(f.position.y,fy);f.rotation.y=y*R}
+   return[y/128*1.6,(p-45)/45]}}},
+ labels:a=>[['頭のバンドとさお',at(a.c.pit,0,3.1,-2.4),130,-30],['獲物（輪つき）',at(a.f,0,-2.4,0),-110,40],['ゴールの箱',at(a.bx,2,.8,0),120,10]]});
+
+/* 4 car */
+stage('b',{az:52,el:20,dist:50,tgt:[0,6.2,3],dur:13,start:START[1],pad:1,
+ steps:[[0,'① 前に倒す：土台が回り、前進'],[3,'② 右に倒す：上を向き、右折'],[6.2,'③ 左に倒す：下を向き、左折'],[9.6,'④ 後ろに倒す：逆回転で後退']],
+ build(sc){const grid=new T.GridHelper(160,32,0x8b919b,0x8b919b);grid.material.transparent=true;grid.material.opacity=.45;sc.add(grid);const sh=new T.Mesh(new T.PlaneGeometry(160,160),new T.ShadowMaterial({opacity:.2}));sh.rotation.x=-90*R;sh.receiveShadow=true;sh.position.y=.01;sc.add(sh);
+  const car=grp(sc),drv=grp(car,[0,3,0]);
+  const tt=bevel(drv,C.yel,.5);const pin=grp(drv),pr=grp(pin);pr.rotation.z=-90*R;bevel(pr,C.teal,0);const ax=cyl(.35,.35,11,C.teal,null,pin);ax.rotation.z=90*R;
+  function wheel(par,x,r,w){const g=grp(par,[x,0,0]);const m=cyl(r,r,w,C.dark,null,g);m.rotation.z=90*R;const h=cyl(r*.6,r*.6,w+.1,C.white,null,g);h.rotation.z=90*R;for(let i=0;i<3;i++){const s=box(w+.2,r*1.15,.35,C.red,null,g);s.rotation.x=i*60*R}return g}
+  wheel(pin,5.6,3,1.4);wheel(pin,-5.6,3,1.4);
+  for(const s of[-1,1]){box(.5,1,15,C.blue,[s*3.7,3,4],car);box(.6,9,1.4,C.blue,[s*4.1,7,0],car);const pd=cyl(.8,.8,1.1,C.blue,[s*3.4,10.1,0],car);pd.rotation.z=90*R}
+  box(7.9,1,.6,C.blue,[0,3,11.4],car);box(7.9,.6,.6,C.blue,[0,3,-3.3],car);box(1.2,.6,4,C.blue,[0,3.4,10],car);
+  const ck=cyl(3.75,3.75,.35,C.yel,[0,5.35,0],car);ck.position.y=5.35;const mk=grp(car,[0,5.35,0]);for(let i=0;i<6;i++){const q=grp(mk);q.rotation.y=i*60*R;box(.5,.42,1.2,C.org,[0,0,3.25],q)}
+  const c=chan(car,[0,5.6,0]);const arm=box(.3,2.6,.9,C.org,[2.98,-1.9,0],c.pit);box(.3,.9,4.6,C.org,[2.98,-1,0],c.pit);const jp=grp(c.pit,[3.05,-2.9,0]);mesh(new T.SphereGeometry(.32,12,10),C.org,null,jp);
+  const st=grp(car,[0,2.2,10]);const fa=cyl(.3,.3,10,C.org,null,st);fa.rotation.z=90*R;cyl(.35,.35,3.2,C.org,[0,1.2,0],st);box(2.1,.4,.6,C.org,[.95,2.7,0],st);const je=grp(st,[1.8,2.7,0]);mesh(new T.SphereGeometry(.32,12,10),C.org,null,je);
+  const w1=wheel(st,4.9,2.2,1.1),w2=wheel(st,-4.9,2.2,1.1);const rod=bar(car,C.org,.18);
+  let roll=0,h=0,px=0,pz=0;const N=22,z0=2.9*Math.sin(N*R);
+  const kd=[[0,0],[.5,1],[9,1],[9.7,-1],[12.4,-1],[12.9,0]],ks=[[0,0],[3,0],[3.5,1],[5.7,1],[6.7,-1],[8.9,-1],[9.4,0]];
+  return{c,rod,drv,st,follow:()=>V(px,0,pz),update(t,dt){const d=key(kd,t),s=key(ks,t),w=4.2*d;roll+=w*dt;const p=(N+18*s)*R,ph=-Math.asin((2.9*Math.sin(p)-z0)/1.8);
+   const v=w*3;h+=v/10*Math.tan(ph)*dt;px+=v*Math.sin(h)*dt;pz+=v*Math.cos(h)*dt;car.position.set(px,0,pz);car.rotation.y=h;
+   pin.rotation.x=roll;tt.rotation.y=-roll;mk.rotation.y=-roll;c.base.rotation.y=-roll;c.look(0,p);st.rotation.y=ph;w1.rotation.x=w2.rotation.x=roll*3/2.2;
+   const A=V(3.05,-2.9,0).applyAxisAngle(V(1,0,0),-p).add(V(0,10,0)),B=V(1.8,2.7,0).applyAxisAngle(V(0,1,0),ph).add(V(0,2.2,10));rod.set(A,B);
+   grid.position.set(Math.round(px/5)*5,0,Math.round(pz/5)*5);sh.position.x=px;sh.position.z=pz;return[s*.9,Math.abs(s)>.3?d*.45:d*.9]}}},
+ labels:a=>[['頭は枠で挟み、横に回らない',at(a.c.pit,3.4,0,0),170,-60],['回る土台＋歯車',at(a.drv,3,2.3,2),190,-20],['ハンドル棒',at(a.rod,0,.1,0),-190,-50]]});
+
+/* 6 marble */
+stage('c',{az:33,el:14,dist:58,tgt:[1.5,9,1],dur:9.4248,start:START[2],
+ steps:[[0,'① 土台が回り、歯車が大きな輪を回す'],[2.4,'② 輪のポケットが玉をすくい上げる'],[4.8,'③ 上を過ぎた玉がレールへ転がり出る'],[7.1,'④ 坂を下り、輪の下に戻ってくり返し']],
+ build(sc){cyl(15,15,.4,C.wood,[1,-.2,1],sc,64);const Y=8,X=8,dr=grp(sc,[0,Y,0]);const tt=bevel(dr,C.yel,.5);const pin=grp(dr),pr=grp(pin);pr.rotation.z=-90*R;bevel(pr,C.teal,0);const ax=cyl(.35,.35,12,C.teal,[3,0,0],pin);ax.rotation.z=90*R;
+  for(const s of[-1,1]){box(.6,15.6,1.4,C.blue,[s*4.1,7.8,0],sc);const pd=cyl(.8,.8,1.1,C.blue,[s*3.4,15,0],sc);pd.rotation.z=90*R}
+  cyl(3.75,3.75,.35,C.yel,[0,Y+2.35,0],sc);const mk=grp(sc,[0,Y+2.35,0]);for(let i=0;i<6;i++){const q=grp(mk);q.rotation.y=i*60*R;box(.5,.42,1.2,C.org,[0,0,3.25],q)}
+  const c=chan(sc,[0,Y+2.6,0]);
+  const wh=grp(pin,[X,0,0]),r1=mesh(new T.TorusGeometry(7.2,.22,10,72),C.teal,[0,0,0],wh);r1.rotation.y=90*R;for(let i=0;i<8;i++){const q=grp(wh);q.rotation.x=i*45*R;box(.4,7,.4,C.teal,[0,3.5,0],q);box(1.7,.22,1.6,C.teal,[0,7.25,0],q);box(1.7,1.3,.2,C.teal,[0,6.6,-.85],q)}
+  // rail
+  const P=[[X,Y+4.6,4.7],[X-.4,11.3,6.4],[-5,9.6,6.6],[-6,9,7.2],[-5,8.4,7.8],[6,6.6,7.8],[7,6,7.2],[6,5.4,6.6],[-5,3.7,6.6],[-6,3.2,7.2],[-5,2.7,7.8],[6,1.6,7.8],[X,1.3,6.4],[X,1.4,0]].map(p=>V(...p));
+  const cu=new T.CatmullRomCurve3(P,false,'centripetal');for(const s of[-.45,.45]){const pts=[];for(let i=0;i<=240;i++){const p=cu.getPoint(i/240),d=cu.getTangent(i/240);const n=V(-d.z,0,d.x).normalize();pts.push(p.addScaledVector(n,s).add(V(0,-.72,0)))}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),300,.14,6),C.org,null,sc)}
+  for(const[x,y]of[[-5.6,8.4],[6.6,5.4]]){box(.35,y,.35,C.org,[x,y/2-.2,7.2],sc)}
+  const w=1,iv=Math.PI/4/w,N=12,Tw=3.927/w,L=N*iv,cols=[C.red,C.yel,C.blue,C.green];const bl=[];for(let i=0;i<N;i++)bl.push(mesh(new T.SphereGeometry(.75,20,14),cols[i%4],null,sc));
+  // pocket 0 at bottom when roll = 180deg
+  return{c,wh,dr,bl,cu,update(t){const roll=Math.PI+t*w;pin.rotation.x=roll;tt.rotation.y=-roll;mk.rotation.y=-roll;c.base.rotation.y=-roll;c.look(0,(18+13*Math.sin(t*2*Math.PI/L*2))*R);
+   bl.forEach((b,i)=>{let u=(t+i*iv)%L;if(u<Tw){const a=Math.PI+u*w;const q=ease(u/.35);b.position.set(X,Y+6.6*Math.cos(a),6.6*Math.sin(a));}else{const k=(u-Tw)/(L-Tw);b.position.copy(cu.getPointAt(k));}});return[0,0]}}},
+ labels:a=>[['頭は固定、土台が回る',at(a.c.pit,-2.8,1.5,0),-190,-20],['すくい上げる輪',at(a.dr,8,5.5,-5),110,-50],['下り坂レール',()=>a.cu.getPoint(.28),-150,40]]});
+</script></body></html>
