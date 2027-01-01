@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>うなずきハンドルのラジコンカー 試運転</title>
+<style>
+:root{--ink:var(--foreground,#26323d);--line:var(--border,#c9d2da);--soft:var(--muted-foreground,#66737f)}
+body{font-family:var(--font-sans,system-ui,sans-serif);color:var(--ink);margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 10px;font-size:14px}
+.bar button,.bar select{font:inherit;color:inherit;background:var(--secondary,#eef2f5);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+canvas{display:block;width:100%;border-radius:var(--radius,10px);touch-action:none}
+.low{display:flex;gap:18px;align-items:center;margin-top:12px}
+#stick{position:relative;flex:none;width:132px;height:132px;border-radius:50%;border:2px solid var(--line);background:var(--secondary,#eef2f5);touch-action:none;cursor:grab}
+#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:#f0883e;pointer-events:none}
+.low p{margin:0 0 6px;font-size:14px;line-height:1.6}.soft{color:var(--soft)}
+output{font-variant-numeric:tabular-nums;font-weight:700}
+</style></head><body>
+<div class="bar">
+  <label>速さ <select id="gear">
+    <option value="12">ひかえめ 12 cm/秒</option><option value="25" selected>見込み 25 cm/秒</option><option value="40">ギアで増速 40 cm/秒</option></select></label>
+  <button id="reset" type="button">並べ直す</button>
+  <span>たおしたコップ <output id="cups">0</output> / 6</span><span>ゴール <output id="goals">0</output></span>
+</div>
+<canvas id="c" aria-label="上から見た床。車を運転できます"></canvas>
+<div class="low">
+  <div id="stick" role="application" aria-label="スティック"><div id="knob"></div></div>
+  <div><p>丸いスティックをドラッグするか、矢印キーで運転します。上下がアクセル、左右がハンドルです。</p>
+  <p class="soft">床は 120 × 80 cm、車は約 10 × 17 cm。画面の中の 1 秒は、本物の 1 秒です。</p></div>
+</div>
+<script>
+const W=120,H=80,WB=11,MAXS=25*Math.PI/180,cv=document.getElementById('c'),g=cv.getContext('2d'),$=i=>document.getElementById(i);
+let car,cups,ball,goals=0,sx=0,sy=0,keys={},last=0,down=0;
+function reset(){car={x:18,y:62,a:-0.5,v:0,s:0,spin:0};ball={x:60,y:58,r:3.5,vx:0,vy:0};down=0;
+  cups=[[82,20],[88,16],[88,24],[94,12],[94,20],[94,28]].map(([x,y])=>({x,y,r:3,vx:0,vy:0,x0:x,y0:y,hit:false}))}
+function hits(){const c=Math.cos(car.a),s=Math.sin(car.a);return[-1,4.5,10].map(d=>[car.x+c*d,car.y+s*d,5])}
+function push(o,dt){for(const[x,y,r]of hits()){const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||.01,m=r+o.r;
+    if(d<m){o.x=x+dx/d*m;o.y=y+dy/d*m;const k=Math.abs(car.v)*(o===ball?1.5:1);o.vx=dx/d*k;o.vy=dy/d*k;if(o!==ball)o.hit=true}}
+  const f=Math.exp(-dt*(o===ball?0.9:6));o.x+=o.vx*dt;o.y+=o.vy*dt;o.vx*=f;o.vy*=f;
+  if(o.x<o.r||o.x>W-o.r){o.vx*=-.5;o.x=Math.min(W-o.r,Math.max(o.r,o.x))}if(o.y<o.r||o.y>H-o.r){o.vy*=-.5;o.y=Math.min(H-o.r,Math.max(o.r,o.y))}}
+function step(dt){
+  const kx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),ky=(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0),ix=kx||sx,iy=ky||sy,top=+$('gear').value;
+  car.v+=(iy*top-car.v)*Math.min(1,dt/.25);car.s+=Math.max(-2.2*dt,Math.min(2.2*dt,ix*MAXS-car.s));
+  car.a+=car.v/WB*Math.tan(car.s)*dt;car.x+=Math.cos(car.a)*car.v*dt;car.y+=Math.sin(car.a)*car.v*dt;car.spin+=car.v/4*dt;
+  for(const[x,y,r]of hits()){car.x+=Math.max(0,r-x)-Math.max(0,x-(W-r));car.y+=Math.max(0,r-y)-Math.max(0,y-(H-r))}
+  cups.forEach(o=>push(o,dt));push(ball,dt);
+  if(ball.x>W-4.2&&ball.y>48&&ball.y<72){goals++;ball={x:60,y:58,r:3.5,vx:0,vy:0}}
+  down=cups.filter(o=>o.hit).length;$('cups').textContent=down;$('goals').textContent=goals}
+function rr(x,y,w,h,r,f){g.fillStyle=f;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function draw(){const k=cv.width/W;g.setTransform(k,0,0,k,0,0);g.fillStyle='#e7d9c3';g.fillRect(0,0,W,H);
+  g.strokeStyle='#d8c6aa';g.lineWidth=.25;for(let y=10;y<H;y+=10){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  rr(W-3,48,3,24,1,'#3f8f6b');
+  for(const o of cups){g.globalAlpha=o.hit?.55:1;g.fillStyle='#4d8fd6';g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill();g.fillStyle='#cfe2f6';g.beginPath();g.arc(o.x,o.y,o.r*.6,0,7);g.fill()}g.globalAlpha=1;
+  g.fillStyle='#e8564a';g.beginPath();g.arc(ball.x,ball.y,ball.r,0,7);g.fill();
+  g.save();g.translate(car.x,car.y);g.rotate(car.a);
+  for(const s of[-1,1]){rr(-4,s*4.6-.8,8,1.6,.6,'#30363d');g.save();g.translate(WB,s*4.4);g.rotate(car.s);rr(-2.5,-.7,5,1.4,.6,'#30363d');g.restore()}
+  rr(-4,-3.8,17,7.6,2,'#f0883e');
+  g.save();g.translate(4.5,0);g.rotate(car.spin);rr(-2.9,-2.4,5.8,4.8,.8,'#8d9399');g.restore();   // 土台: 走ると回る
+  rr(2.4,-2.7,5.4,5.4,.9,'#f3f2ee');rr(7.2+car.s*1.6,-2.5,.9,5,.3,'#15171b');                       // 頭: 前を向いたまま、うなずく
+  g.restore()}
+function size(){const w=cv.clientWidth,d=Math.min(2,devicePixelRatio||1);cv.width=w*d;cv.height=w*d*H/W;cv.style.height=w*H/W+'px'}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;for(let i=0;i<4;i++)step(dt/4);draw();requestAnimationFrame(loop)}
+const st=$('stick');function set(x,y){const n=Math.max(1,Math.hypot(x,y));sx=x/n;sy=-y/n;if(Math.abs(sx)<.12)sx=0;if(Math.abs(sy)<.12)sy=0;$('knob').style.transform=`translate(${x/n*41}px,${y/n*41}px)`}
+st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);mv(e)};st.onpointermove=e=>{if(st.hasPointerCapture(e.pointerId))mv(e)};
+function mv(e){const b=st.getBoundingClientRect();set((e.clientX-b.left-b.width/2)/45,(e.clientY-b.top-b.height/2)/45)}
+st.onpointerup=st.onpointercancel=()=>set(0,0);
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){keys[e.key]=true;e.preventDefault()}});addEventListener('keyup',e=>{keys[e.key]=false});addEventListener('blur',()=>keys={});
+$('gear').onchange=e=>e.target.blur();$('reset').onclick=e=>{reset();goals=0;e.target.blur()};addEventListener('resize',size);
+reset();size();requestAnimationFrame(loop);
+</script></body></html>
